@@ -1,0 +1,39 @@
+name: build-cn
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get CommonLibSSE-NG
+        shell: cmd
+        run: |
+          git clone https://github.com/alandtse/CommonLibVR _skse_deps\commonlibsse-ng
+          git -C _skse_deps\commonlibsse-ng checkout 9955ae3b18dd0aedbebb58fa207a4b7180eb6d67
+          git -C _skse_deps\commonlibsse-ng submodule update --init --recursive
+      - name: Get DirectXTK
+        shell: cmd
+        run: |
+          git clone https://github.com/microsoft/DirectXTK _skse_deps\directxtk
+          git -C _skse_deps\directxtk checkout 861f3e7df437b50d1f28c964769329e9b23a50fb
+      - name: Configure
+        shell: cmd
+        run: cmake -S EnchantmentForge\Plugin -B build -A x64
+      - name: Build
+        shell: cmd
+        run: cmake --build build --config Release --parallel
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build\Release\EnchantmentForge.dll dist\
+          Copy-Item EnchantmentForge\SKSE\Plugins\EnchantmentForge.ini dist\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnchantmentForge-CN-1.5.0
+          path: dist/
